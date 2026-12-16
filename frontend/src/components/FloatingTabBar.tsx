@@ -24,7 +24,7 @@ const FloatingTabBar = () => {
         transition={sparkleTransition}
         className="mx-auto w-fit"
       >
-        <div className="liquid-nav-shell rounded-3xl px-2 py-2 flex items-center gap-1">
+        <div className="liquid-nav-shell rounded-3xl px-2 py-2 flex items-center gap-1 max-w-full">
           {tabs.map((tab) => {
             const isActive =
               tab.path === '/' ? location.pathname === '/' : location.pathname.startsWith(tab.path);
@@ -33,8 +33,8 @@ const FloatingTabBar = () => {
                 key={tab.path}
                 onClick={() => navigate(tab.path)}
                 className={cn(
-                  "relative min-w-0 flex flex-col items-center justify-center gap-1 px-4 py-2 rounded-2xl transition-all duration-300 tap-highlight-none",
-                  isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+                  "relative min-w-0 flex flex-col items-center justify-center gap-1 px-2.5 sm:px-4 py-2 rounded-2xl transition-all duration-300 tap-highlight-none",
+                  isActive ? "liquid-nav-item-active text-foreground" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                 )}
               >
                 <tab.icon className="h-5 w-5" />

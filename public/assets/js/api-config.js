@@ -95,6 +95,31 @@ class AppAPI {
     return data;
   }
 
+  // Configuração pública do Google OAuth
+  async getGoogleConfig() {
+    return this.request(`${API_CONFIG.ENDPOINTS.AUTH}?action=google-config`, {
+      method: 'GET'
+    });
+  }
+
+  // Login via Google Identity Services (ID Token)
+  async loginWithGoogle(credential) {
+    const data = await this.request(API_CONFIG.ENDPOINTS.AUTH, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'google',
+        credential
+      })
+    });
+
+    if (data.success && data.user) {
+      this.user = data.user;
+      localStorage.setItem('app_user', JSON.stringify(this.user));
+    }
+
+    return data;
+  }
+
   // Logout
   logout() {
     this.token = null;

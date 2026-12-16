@@ -3,12 +3,17 @@ import { create } from 'zustand';
 export type ThemeMode = 'light' | 'dark';
 
 const THEME_KEY = 'app-financeiro-theme';
+const LEGACY_THEME_KEY = 'app-theme';
 const PRIVACY_KEY = 'app-financeiro-privacy';
 
 function applyTheme(theme: ThemeMode) {
   if (typeof document === 'undefined') return;
   document.documentElement.classList.toggle('dark', theme === 'dark');
   document.documentElement.setAttribute('data-theme', theme);
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', theme === 'dark' ? '#171c24' : '#f4f6fb');
+  }
 }
 
 function resolveInitialTheme(): ThemeMode {
@@ -16,9 +21,14 @@ function resolveInitialTheme(): ThemeMode {
     return 'light';
   }
 
-  const stored = window.localStorage.getItem(THEME_KEY);
+  const stored =
+    window.localStorage.getItem(THEME_KEY) || window.localStorage.getItem(LEGACY_THEME_KEY);
   if (stored === 'light' || stored === 'dark') {
     return stored;
+  }
+
+  if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    return 'dark';
   }
 
   return 'light';
@@ -35,7 +45,7 @@ interface UIStore {
 }
 
 export const useUIStore = create<UIStore>((set, get) => ({
-  theme: 'light',
+  theme: resolveInitialTheme(),
   initialized: false,
   privacyMode: typeof window !== 'undefined' && window.sessionStorage.getItem(PRIVACY_KEY) === '1',
 
@@ -56,6 +66,7 @@ export const useUIStore = create<UIStore>((set, get) => ({
   setTheme: (theme) => {
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(THEME_KEY, theme);
+      window.localStorage.setItem(LEGACY_THEME_KEY, theme);
     }
 
     applyTheme(theme);

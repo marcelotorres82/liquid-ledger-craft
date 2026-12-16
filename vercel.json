@@ -22,6 +22,18 @@
       "destination": "/api/ai?route=smart-entry"
     },
     {
+      "source": "/api/auth/google",
+      "destination": "/api/auth?action=google"
+    },
+    {
+      "source": "/api/auth/google/callback",
+      "destination": "/api/auth?action=google-callback"
+    },
+    {
+      "source": "/api/auth/google/config",
+      "destination": "/api/auth?action=google-config"
+    },
+    {
       "source": "/app",
       "destination": "/app/index.html"
     },

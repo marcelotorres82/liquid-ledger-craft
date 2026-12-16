@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, ArrowUpRight, Briefcase, Laptop, TrendingUp, Gift, DollarSign } from 'lucide-react';
+import { Plus, ArrowUpRight, Briefcase, Laptop, TrendingUp, Gift, DollarSign, Pencil, Trash2 } from 'lucide-react';
 import IncomeSheet from '@/components/IncomeSheet';
 import PageContainer from '@/components/PageContainer';
 import { formatCurrency, formatDate, toISODate } from '@/lib/format';
@@ -190,24 +190,30 @@ const Income = ({ onLogout }: IncomeProps) => {
                     </div>
                     
                     {/* Actions */}
-                    <div className="flex items-center gap-2 shrink-0">
-                      <p className="text-sm font-semibold tabular-nums whitespace-nowrap text-success">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <p className="text-sm font-semibold tabular-nums whitespace-nowrap text-success mr-0.5">
                         + {formatCurrency(item.valor)}
                       </p>
                       <button
+                        type="button"
                         onClick={() => {
                           setEditing(item);
                           setSheetOpen(true);
                         }}
-                        className="text-xs text-muted-foreground hover:text-foreground whitespace-nowrap"
+                        aria-label="Editar"
+                        title="Editar"
+                        className="w-7 h-7 rounded-lg bg-secondary/70 border border-border/60 text-muted-foreground hover:text-foreground hover:bg-secondary flex items-center justify-center transition-colors tap-highlight-none"
                       >
-                        Editar
+                        <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleDelete(item.id)}
-                        className="text-xs text-destructive hover:text-destructive/80 whitespace-nowrap"
+                        aria-label="Excluir"
+                        title="Excluir"
+                        className="w-7 h-7 rounded-lg bg-destructive/10 border border-destructive/25 text-destructive hover:bg-destructive/15 flex items-center justify-center transition-colors tap-highlight-none"
                       >
-                        Excluir
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </motion.div>

@@ -315,7 +315,7 @@ const ExpenseSheet = ({ open, onClose, onSave, initialDate, referenceMonth, edit
             transition={{ type: 'spring', damping: 28, stiffness: 300 }}
             className="fixed bottom-0 left-0 right-0 z-50 max-w-lg mx-auto"
           >
-            <div className="glass rounded-t-3xl p-6 pb-10">
+            <div className="glass rounded-t-3xl p-6 pb-10 max-h-[88dvh] overflow-y-auto overscroll-contain">
               <div className="w-10 h-1 rounded-full bg-muted-foreground/30 mx-auto mb-4" />
 
               <div className="flex items-center justify-between mb-6 gap-2">
@@ -440,7 +440,7 @@ const ExpenseSheet = ({ open, onClose, onSave, initialDate, referenceMonth, edit
                       }}
                       className={cn(
                         'payment-switch tap-highlight-none',
-                        paga ? 'payment-switch-off' : 'payment-switch-on'
+                        paga ? 'payment-switch-on' : 'payment-switch-off'
                       )}
                       aria-label={paga ? 'Marcar como não paga' : 'Marcar como paga'}
                     >

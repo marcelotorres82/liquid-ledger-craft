@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, ArrowDownRight, CreditCard, Utensils, Wifi, Smartphone, Home, Zap, ShoppingBag, Car, Check } from 'lucide-react';
+import { Plus, ArrowDownRight, CreditCard, Utensils, Wifi, Smartphone, Home, Zap, ShoppingBag, Car, Check, Pencil, Trash2 } from 'lucide-react';
 import ExpenseSheet from '@/components/ExpenseSheet';
 import PageContainer from '@/components/PageContainer';
 import { getCategoryLabel, parseExpenseDescription } from '@/lib/expenseMeta';
@@ -146,11 +146,11 @@ const Expenses = ({ onLogout }: ExpensesProps) => {
             <div className="grid grid-cols-2 gap-2 sm:gap-4">
               <div className="glass-card-static rounded-2xl p-3 sm:p-4 border-l-2 border-l-success border-t-0 border-r-0 border-b-0 bg-success/5">
                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1 opacity-80">Pago</p>
-                <p className="text-sm sm:text-base font-bold text-success truncate">{formatCurrency(totalPago)}</p>
+                <p className="text-sm sm:text-base font-bold tabular-nums text-success truncate">{formatCurrency(totalPago)}</p>
               </div>
               <div className="glass-card-static rounded-2xl p-3 sm:p-4 border-l-2 border-l-destructive border-t-0 border-r-0 border-b-0 bg-destructive/5">
                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1 opacity-80">Falta Pagar</p>
-                <p className="text-sm sm:text-base font-bold text-destructive truncate">{formatCurrency(totalPendente)}</p>
+                <p className="text-sm sm:text-base font-bold tabular-nums text-destructive truncate">{formatCurrency(totalPendente)}</p>
               </div>
             </div>
           </motion.div>
@@ -208,8 +208,9 @@ const Expenses = ({ onLogout }: ExpensesProps) => {
                     </div>
                     
                     {/* Actions */}
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
+                        type="button"
                         onClick={() => handleTogglePagamento(item)}
                         className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
                           item.paga 
@@ -221,24 +222,30 @@ const Expenses = ({ onLogout }: ExpensesProps) => {
                         <Check className="w-3.5 h-3.5" />
                       </button>
                       
-                      <p className={`text-sm font-semibold tabular-nums whitespace-nowrap ${item.paga ? 'text-success line-through opacity-60' : 'text-destructive'}`}>
+                      <p className={`text-sm font-semibold tabular-nums whitespace-nowrap mr-0.5 ${item.paga ? 'text-success line-through opacity-60' : 'text-destructive'}`}>
                         - {formatCurrency(item.valor_exibicao)}
                       </p>
                       
                       <button
+                        type="button"
                         onClick={() => {
                           setEditing(item);
                           setSheetOpen(true);
                         }}
-                        className="text-xs text-muted-foreground hover:text-foreground whitespace-nowrap"
+                        aria-label="Editar"
+                        title="Editar"
+                        className="w-7 h-7 rounded-lg bg-secondary/70 border border-border/60 text-muted-foreground hover:text-foreground hover:bg-secondary flex items-center justify-center transition-colors tap-highlight-none"
                       >
-                        Editar
+                        <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleDelete(item.id)}
-                        className="text-xs text-destructive hover:text-destructive/80 whitespace-nowrap"
+                        aria-label="Excluir"
+                        title="Excluir"
+                        className="w-7 h-7 rounded-lg bg-destructive/10 border border-destructive/25 text-destructive hover:bg-destructive/15 flex items-center justify-center transition-colors tap-highlight-none"
                       >
-                        Excluir
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </motion.div>

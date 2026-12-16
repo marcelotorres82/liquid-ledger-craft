@@ -1,4 +1,4 @@
-const CACHE_NAME = 'app-financeiro-v15';
+const CACHE_NAME = 'app-financeiro-v16';
 const urlsToCache = [
     './',
     './index.html',

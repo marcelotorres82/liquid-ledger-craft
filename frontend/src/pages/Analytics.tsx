@@ -12,7 +12,7 @@ import {
   type ExpenseCategoryMeta,
 } from '@/lib/expenseMeta';
 import { cn } from '@/lib/utils';
-import { getDespesas } from '@/services/api';
+import { getDespesasAnual } from '@/services/api';
 import { useFinanceStore } from '@/store/financeStore';
 import type { DespesasResponse } from '@/types/finance';
 import { sparkleTransition } from '@/lib/motion';
@@ -147,9 +147,7 @@ const Analytics = ({ onLogout }: AnalyticsProps) => {
     setYearlyLoading(true);
     setYearlyError('');
 
-    Promise.all(
-      Array.from({ length: 12 }, (_, index) => getDespesas(index + 1, currentYear))
-    )
+    getDespesasAnual(currentYear)
       .then((responses) => {
         if (!active) return;
         setYearlyDataset(responses);

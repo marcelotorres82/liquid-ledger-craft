@@ -1,6 +1,6 @@
 @font-face {
   font-family: 'SF Pro Text';
-  src: url('/assets/fonts/SF-Pro-Text-Regular.otf') format('opentype');
+  src: local('SF Pro Text Regular'), local('SFProText-Regular'), url('/assets/fonts/SF-Pro-Text-Regular.otf') format('opentype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -8,7 +8,7 @@
 
 @font-face {
   font-family: 'SF Pro Text';
-  src: url('/assets/fonts/SF-Pro-Text-Medium.otf') format('opentype');
+  src: local('SF Pro Text Medium'), local('SFProText-Medium'), url('/assets/fonts/SF-Pro-Text-Medium.otf') format('opentype');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -16,7 +16,7 @@
 
 @font-face {
   font-family: 'SF Pro Text';
-  src: url('/assets/fonts/SF-Pro-Text-Semibold.otf') format('opentype');
+  src: local('SF Pro Text Semibold'), local('SFProText-Semibold'), url('/assets/fonts/SF-Pro-Text-Semibold.otf') format('opentype');
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -24,7 +24,7 @@
 
 @font-face {
   font-family: 'SF Pro Text';
-  src: url('/assets/fonts/SF-Pro-Text-Bold.otf') format('opentype');
+  src: local('SF Pro Text Bold'), local('SFProText-Bold'), url('/assets/fonts/SF-Pro-Text-Bold.otf') format('opentype');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -32,7 +32,7 @@
 
 @font-face {
   font-family: 'SF Pro Display';
-  src: url('/assets/fonts/SF-Pro-Display-Medium.otf') format('opentype');
+  src: local('SF Pro Display Medium'), local('SFProDisplay-Medium'), url('/assets/fonts/SF-Pro-Display-Medium.otf') format('opentype');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -40,7 +40,7 @@
 
 @font-face {
   font-family: 'SF Pro Display';
-  src: url('/assets/fonts/SF-Pro-Display-Semibold.otf') format('opentype');
+  src: local('SF Pro Display Semibold'), local('SFProDisplay-Semibold'), url('/assets/fonts/SF-Pro-Display-Semibold.otf') format('opentype');
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -48,7 +48,7 @@
 
 @font-face {
   font-family: 'SF Pro Display';
-  src: url('/assets/fonts/SF-Pro-Display-Bold.otf') format('opentype');
+  src: local('SF Pro Display Bold'), local('SFProDisplay-Bold'), url('/assets/fonts/SF-Pro-Display-Bold.otf') format('opentype');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -230,8 +230,8 @@ textarea {
   background: var(--glass-bg);
   border: 1px solid var(--glass-stroke);
   box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(40px) saturate(240%) contrast(1.1) url(#liquid-distort);
-  -webkit-backdrop-filter: blur(40px) saturate(240%) contrast(1.1);
+  backdrop-filter: blur(28px) saturate(190%) contrast(1.04);
+  -webkit-backdrop-filter: blur(28px) saturate(190%) contrast(1.04);
 }
 
 .login-card::before,
@@ -252,7 +252,14 @@ textarea {
   background: linear-gradient(132deg, var(--glass-highlight) 0%, transparent 40%, rgba(255,255,255,0.05) 100%);
   pointer-events: none;
   opacity: 0.8;
-  z-index: 10;
+  z-index: 0;
+}
+
+.login-card > *,
+.app-header > *,
+.card > * {
+  position: relative;
+  z-index: 1;
 }
 
 /* Login */
@@ -265,17 +272,17 @@ textarea {
 }
 
 .login-container {
-  width: min(100%, 450px);
+  width: min(100%, 440px);
 }
 
 .login-card {
-  border-radius: 42px;
-  padding: 40px 32px 34px;
-  border-color: rgba(255, 255, 255, 0.4);
+  border-radius: 36px;
+  padding: 36px 28px 30px;
+  border-color: rgba(255, 255, 255, 0.45);
   box-shadow:
     var(--shadow-floating),
     inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -1px 0 rgba(10, 132, 255, 0.2);
+    inset 0 -1px 0 rgba(10, 132, 255, 0.16);
 }
 
 .liquid-login-card::after {
@@ -284,38 +291,117 @@ textarea {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: inset 0 0 0 1px rgba(129, 198, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 0 0 1px rgba(129, 198, 255, 0.1);
 }
 
 .logo {
-  width: 74px;
-  height: 74px;
-  margin: 0 auto 22px;
-  border-radius: 22px;
-  background: linear-gradient(150deg, #58c9ff, var(--accent-strong));
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  box-shadow: 0 18px 38px rgba(10, 132, 255, 0.36);
-  color: #ffffff;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 20px;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 16px 34px rgba(10, 132, 255, 0.32);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+.logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .login-card h1 {
   text-align: center;
-  font-size: 46px;
-  line-height: 1.04;
-  letter-spacing: -0.04em;
-  margin-bottom: 10px;
+  font-size: clamp(2rem, 7vw, 2.65rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  margin-bottom: 8px;
 }
 
 .subtitle {
   text-align: center;
   color: var(--text-secondary);
-  margin-bottom: 30px;
-  font-size: 16px;
+  margin-bottom: 26px;
+  font-size: 15px;
   letter-spacing: -0.01em;
+}
+
+.oauth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.oauth-divider::before,
+.oauth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--surface-divider);
+}
+
+.oauth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-google {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 16px;
+  border-radius: 17px;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-bg-strong);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow:
+    0 10px 24px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.24s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-google:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  box-shadow:
+    0 14px 28px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.btn-google:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn-google:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.google-icon {
+  flex-shrink: 0;
+}
+
+.google-gis-slot {
+  display: none;
+  justify-content: center;
+  margin-top: 4px;
 }
 
 .login-credits {

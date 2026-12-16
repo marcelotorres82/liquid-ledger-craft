@@ -66,7 +66,7 @@ const PageContainer = ({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={sparkleTransition}
-      className={cn('min-h-screen pb-28 px-4 pt-12 sm:pt-16 max-w-lg mx-auto', className)}
+      className={cn('min-h-screen pb-28 px-4 pt-12 sm:pt-16 max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto', className)}
     >
       <motion.div
         initial={{ opacity: 0, y: 20 }}
