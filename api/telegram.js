@@ -6,6 +6,17 @@ import {
   parseConfirmationText,
 } from '../lib/telegramFinance.js';
 import { parseTransactionIntelligently } from '../lib/ai/transactionParser.js';
+import {
+  CARD_CATEGORY,
+  buildDailyReminderText,
+  buildPlanningText,
+  formatBRL,
+  getPlanningSummary,
+  getTodayActivity,
+  resolveAccountName,
+  updateAccountBalance,
+  zonedParts,
+} from '../lib/finance/planning.js';
 
 const TELEGRAM_API_URL = 'https://api.telegram.org';
 const DEFAULT_WEB_APP_URL = 'https://liquid-ledger-craft.vercel.app/app/';
@@ -63,8 +74,15 @@ function buildShortcutReply(message, webAppUrl) {
           '• gastei 75 no mercado',
           '• paguei R$ 120,50 de internet ontem',
           '• recebi 1.500 de freelance em 05/08',
+          '• gastei 89 no ifood no cartão (vai para a categoria Cartão de crédito)',
           '',
           'Eu mostrarei os dados para você confirmar antes de salvar.',
+          '',
+          'Comandos:',
+          '/metas — saldos, metas e quanto guardar por mês',
+          '/saldo caixinha 450 — atualiza o saldo (caixinha, acoes, cdb, poupanca)',
+          '/limite 650 — define o limite do cartão para o mês',
+          '/resumo — mesmo resumo do lembrete das 21h',
         ].join('\n')
       : `${greeting} Envie uma despesa ou receita por mensagem, ou abra o aplicativo.`;
 
@@ -192,7 +210,81 @@ function isAuthorized(from, allowedUserIds) {
   return Number.isSafeInteger(from?.id) && allowedUserIds.has(from.id);
 }
 
-async function handleMessage({ message, botToken, webAppUrl, allowedUserIds, fetchImpl, env }) {
+const PLANNING_COMMANDS = ['/metas', '/saldo', '/limite', '/resumo'];
+
+async function handlePlanningCommand(command, text, prismaClient, env, now = new Date()) {
+  const activePrisma = prismaClient || await loadDefaultPrisma();
+  const userId = await resolveFinanceUserId(activePrisma, env);
+  const args = text.trim().split(/\s+/).slice(1);
+
+  if (command === '/saldo') {
+    const amount = Number.parseFloat(String(args.at(-1) || '').replace(/\./g, '').replace(',', '.'));
+    const name = resolveAccountName(args.slice(0, -1).join(' '));
+    if (!name || !Number.isFinite(amount) || amount < 0) {
+      return 'Uso: /saldo <conta> <valor>\nContas: caixinha, acoes, cdb, poupanca\nEx.: /saldo caixinha 450,00';
+    }
+    await updateAccountBalance(activePrisma, userId, { nome: name, saldo: amount });
+    const summary = await getPlanningSummary(activePrisma, userId, now);
+    return `✅ ${name} atualizado para ${formatBRL(amount)}.\n\n${buildPlanningText(summary)}`;
+  }
+
+  if (command === '/limite') {
+    const amount = Number.parseFloat(String(args[0] || '').replace(/\./g, '').replace(',', '.'));
+    if (!Number.isFinite(amount) || amount <= 0) return 'Uso: /limite <valor>. Ex.: /limite 650';
+    const { year, month } = zonedParts(now);
+    await activePrisma.orcamento.upsert({
+      where: {
+        usuarioId_categoria_mes_ano: { usuarioId: userId, categoria: CARD_CATEGORY, mes: month, ano: year },
+      },
+      create: {
+        usuarioId: userId, categoria: CARD_CATEGORY, limiteCentavos: Math.round(amount * 100), mes: month, ano: year,
+      },
+      update: { limiteCentavos: Math.round(amount * 100), ativo: true },
+    });
+    return `💳 Limite do cartão definido em ${formatBRL(amount)} para ${String(month).padStart(2, '0')}/${year}.`;
+  }
+
+  const summary = await getPlanningSummary(activePrisma, userId, now);
+  if (command === '/resumo') {
+    const today = await getTodayActivity(activePrisma, userId, now);
+    return buildDailyReminderText({ today, summary, now });
+  }
+  return buildPlanningText(summary);
+}
+
+function readBearer(req) {
+  const value = readHeader(req, 'authorization');
+  return typeof value === 'string' && value.startsWith('Bearer ') ? value.slice(7) : null;
+}
+
+function reminderChatIds(env, allowedUserIds) {
+  const explicit = parseAllowedUserIds(env.TELEGRAM_REMINDER_CHAT_IDS);
+  return [...(explicit.size > 0 ? explicit : allowedUserIds)];
+}
+
+// Disparado pelo agendamento diário (vercel.json → schedules) por volta das 21h.
+async function sendDailyReminder({ botToken, env, prismaClient, fetchImpl, allowedUserIds, now = new Date() }) {
+  const activePrisma = prismaClient || await loadDefaultPrisma();
+  const userId = await resolveFinanceUserId(activePrisma, env);
+  const [summary, today] = await Promise.all([
+    getPlanningSummary(activePrisma, userId, now),
+    getTodayActivity(activePrisma, userId, now),
+  ]);
+  const text = buildDailyReminderText({ today, summary, now });
+  const chatIds = reminderChatIds(env, allowedUserIds);
+  let sent = 0;
+  for (const chatId of chatIds) {
+    try {
+      await callTelegram(botToken, 'sendMessage', { chat_id: chatId, text }, fetchImpl);
+      sent += 1;
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : 'Falha ao enviar lembrete');
+    }
+  }
+  return { reminder: true, sent, recipients: chatIds.length };
+}
+
+async function handleMessage({ message, botToken, webAppUrl, allowedUserIds, fetchImpl, env, prismaClient }) {
   if (!message?.chat?.id || typeof message.text !== 'string') {
     return { handled: false };
   }
@@ -221,6 +313,12 @@ async function handleMessage({ message, botToken, webAppUrl, allowedUserIds, fet
       fetchImpl
     );
     return { handled: true, authorized: false };
+  }
+
+  if (PLANNING_COMMANDS.includes(command)) {
+    const text = await handlePlanningCommand(command, message.text, prismaClient, env);
+    await callTelegram(botToken, 'sendMessage', { chat_id: message.chat.id, text }, fetchImpl);
+    return { handled: true, command };
   }
 
   const parsed = await parseTransactionIntelligently(message.text, { preferred: 'gemini', env });
@@ -389,6 +487,24 @@ async function handleTelegramRequest(
   const webAppUrl = env.TELEGRAM_WEB_APP_URL || DEFAULT_WEB_APP_URL;
   const allowedUserIds = parseAllowedUserIds(env.TELEGRAM_ALLOWED_USER_IDS);
 
+  // Agendamento diário: autenticado com CRON_SECRET (Authorization: Bearer ...).
+  const bearer = readBearer(req);
+  if (bearer && (req.method === 'GET' || req.method === 'POST')) {
+    if (!secretsMatch(bearer, env.CRON_SECRET)) {
+      return res.status(401).json({ success: false, message: 'Agendamento não autorizado' });
+    }
+    if (!botToken) {
+      return res.status(503).json({ success: false, message: 'Integração do Telegram não configurada' });
+    }
+    try {
+      const result = await sendDailyReminder({ botToken, env, prismaClient, fetchImpl, allowedUserIds });
+      return res.status(result.sent > 0 ? 200 : 502).json({ success: result.sent > 0, ...result });
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : 'Falha no lembrete diário');
+      return res.status(500).json({ success: false, message: 'Falha no lembrete diário' });
+    }
+  }
+
   if (req.method === 'GET') {
     return res.status(200).json({
       success: true,
@@ -400,6 +516,7 @@ async function handleTelegramRequest(
         env.TELEGRAM_FINANCE_USER_ID || env.TELEGRAM_FINANCE_USER_EMAIL
       ),
       webAppUrl,
+      dailyReminderConfigured: Boolean(env.CRON_SECRET),
     });
   }
 
@@ -448,6 +565,7 @@ async function handleTelegramRequest(
           allowedUserIds,
           fetchImpl,
           env,
+          prismaClient,
         });
 
     return res.status(200).json({ success: true, ...result });
@@ -470,7 +588,9 @@ export {
   getCommand,
   handleTelegramRequest,
   parseUpdate,
+  handlePlanningCommand,
   resolveFinanceUserId,
   saveTransaction,
+  sendDailyReminder,
   secretsMatch,
 };

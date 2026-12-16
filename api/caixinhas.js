@@ -2,6 +2,11 @@ import prisma from '../lib/prisma.js';
 import { verifyToken } from '../lib/auth.js';
 import { setCorsHeaders } from '../lib/cors.js';
 import { handleApiError } from '../lib/errorHandler.js';
+import {
+  getPlanningSummary,
+  updateAccountBalance,
+  updateGoalTarget,
+} from '../lib/finance/planning.js';
 
 const CAIXINHA_SAVED_TYPE = 'caixinha_guardado';
 const DESCRIPTION = 'Valor guardado no mês';
@@ -31,6 +36,32 @@ export default async function handler(req, res) {
   const userId = await verifyToken(req);
   if (!userId) {
     return res.status(401).json({ success: false, message: 'Não autenticado' });
+  }
+
+  // /api/caixinhas?recurso=planejamento — contas, metas e cartão.
+  // Fica nesta função porque o plano Hobby permite no máximo 12 funções.
+  if (req.query?.recurso === 'planejamento') {
+    try {
+      if (req.method === 'PUT') {
+        const body = req.body || {};
+        if (body.conta_id != null) {
+          await updateAccountBalance(prisma, userId, { id: body.conta_id, saldo: body.saldo });
+        } else if (body.meta_id != null) {
+          await updateGoalTarget(prisma, userId, { id: body.meta_id, alvo: body.alvo, prazo: body.prazo });
+        } else {
+          return res.status(400).json({ success: false, message: 'Informe conta_id ou meta_id.' });
+        }
+      } else if (req.method !== 'GET') {
+        return res.status(405).json({ success: false, message: 'Método não permitido' });
+      }
+      const planejamento = await getPlanningSummary(prisma, userId);
+      return res.status(200).json({ success: true, ...planejamento });
+    } catch (error) {
+      if (error instanceof Error && /inválid|não encontrad/i.test(error.message)) {
+        return res.status(400).json({ success: false, message: error.message });
+      }
+      return handleApiError(error, res);
+    }
   }
 
   const periodo = parsePeriod(req.query);

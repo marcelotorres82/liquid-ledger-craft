@@ -41,5 +41,13 @@
       "source": "/app/(.*)",
       "destination": "/app/index.html"
     }
-  ]
+  ],
+  "schedules": {
+    "lembrete-diario-telegram": {
+      "schedule": "0 21 * * *",
+      "timezone": "America/Sao_Paulo",
+      "path": "/api/telegram",
+      "requestMethod": "POST"
+    }
+  }
 }
