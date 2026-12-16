@@ -24,6 +24,15 @@ Aplicação web moderna de controle financeiro pessoal com insights de inteligê
 - **Privacidade rápida** — oculta valores sensíveis durante o uso em público
 - **Pesquisa externa opcional** — Perplexity Search sem enviar o extrato financeiro do usuário
 
+## 🎯 Planejamento, cartão e lembrete diário
+
+- **Metas**: "Reserva Marcelo & Gisele" (R$ 15.000, soma de todas as contas) e "Caixinha Nubank" (R$ 5.000), com aporte mensal necessário até o prazo.
+- **Onde está o dinheiro**: Caixinha Nubank, Ações Nubank, CDB Itaú e Poupança Bradesco, com saldo editável na aba Caixinhas.
+- **Categoria Cartão de crédito** (`cartao_credito`): compras no cartão ("gastei 40 no mercado no cartão") contam contra o limite mensal definido com `/limite`.
+- **Lembrete às 21h** (America/Sao_Paulo) pelo Telegram: lançamentos do dia, uso do cartão e progresso das metas. Configurado em `vercel.json → schedules` e autenticado com `CRON_SECRET`.
+- **Comandos do bot**: `/metas`, `/saldo caixinha 450`, `/limite 650`, `/resumo`.
+- API: `GET/PUT /api/caixinhas?recurso=planejamento` (fica na função de caixinhas por causa do limite de 12 funções do plano Hobby).
+
 ## 🧠 Arquitetura de IA
 
 O app usa uma camada de provedores com fallback. O padrão é `AI_PROVIDER_MODE=gemini-only`, que impede chamadas cobradas à OpenAI ou Perplexity API. O modo `auto` somente deve ser habilitado conscientemente:

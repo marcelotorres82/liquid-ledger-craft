@@ -22,6 +22,18 @@
       "destination": "/api/ai?route=smart-entry"
     },
     {
+      "source": "/api/auth/google",
+      "destination": "/api/auth?action=google"
+    },
+    {
+      "source": "/api/auth/google/callback",
+      "destination": "/api/auth?action=google-callback"
+    },
+    {
+      "source": "/api/auth/google/config",
+      "destination": "/api/auth?action=google-config"
+    },
+    {
       "source": "/app",
       "destination": "/app/index.html"
     },
@@ -29,5 +41,13 @@
       "source": "/app/(.*)",
       "destination": "/app/index.html"
     }
-  ]
+  ],
+  "schedules": {
+    "lembrete-diario-telegram": {
+      "schedule": "0 21 * * *",
+      "timezone": "America/Sao_Paulo",
+      "path": "/api/telegram",
+      "requestMethod": "POST"
+    }
+  }
 }
