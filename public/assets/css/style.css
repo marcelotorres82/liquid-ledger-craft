@@ -1449,3 +1449,49 @@ textarea {
     transition: none !important;
   }
 }
+
+/* =====================================================================
+   Ajustes mobile / iOS (iPhone com Dynamic Island, ex.: iPhone 17 Pro Max).
+   Requer viewport-fit=cover na meta viewport.
+   ===================================================================== */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.login-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 20px)
+    calc(env(safe-area-inset-right, 0px) + 16px)
+    calc(env(safe-area-inset-bottom, 0px) + 20px)
+    calc(env(safe-area-inset-left, 0px) + 16px);
+}
+
+.login-page .floating-theme {
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  right: calc(env(safe-area-inset-right, 0px) + 16px);
+}
+
+/* Evita o zoom automático do iOS ao focar campos com fonte < 16px. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    border-radius: 32px;
+    padding: 32px 22px 26px;
+  }
+}

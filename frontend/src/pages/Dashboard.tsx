@@ -628,7 +628,7 @@ const Dashboard = ({ onLogout }: DashboardProps) => {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 10, opacity: 0 }}
             transition={sparkleTransition}
-            className="max-w-sm w-[calc(100%-2rem)] mx-auto mt-24"
+            className="max-w-sm w-[calc(100%-2rem)] mx-auto mt-[calc(env(safe-area-inset-top,0px)+4rem)]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="glass rounded-3xl p-5">

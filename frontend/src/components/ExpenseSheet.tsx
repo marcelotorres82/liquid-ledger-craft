@@ -313,9 +313,9 @@ const ExpenseSheet = ({ open, onClose, onSave, initialDate, referenceMonth, edit
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-            className="fixed bottom-0 left-0 right-0 z-50 max-w-lg mx-auto"
+            className="fixed bottom-0 left-0 right-0 z-50 max-w-lg mx-auto sheet-max-h flex flex-col"
           >
-            <div className="glass rounded-t-3xl p-6 pb-10 max-h-[88dvh] overflow-y-auto overscroll-contain">
+            <div className="glass rounded-t-3xl p-5 sm:p-6 safe-pb-sheet overflow-y-auto overscroll-contain min-h-0">
               <div className="w-10 h-1 rounded-full bg-muted-foreground/30 mx-auto mb-4" />
 
               <div className="flex items-center justify-between mb-6 gap-2">

@@ -51,3 +51,9 @@ lib/prisma/migrations/
 public/downloads/*.apk
 .vercel
 .env*.local
+
+# Logs e bancos locais (não versionar: podem conter dados e hashes de senha)
+*.log
+*.db
+*.db-journal
+*.sqlite

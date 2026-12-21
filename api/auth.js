@@ -14,6 +14,13 @@ import { setCorsHeaders } from '../lib/cors.js';
 import { handleApiError } from '../lib/errorHandler.js';
 import { enforceRateLimit } from '../lib/rateLimit.js';
 
+// Hash bcrypt válido usado quando o usuário não existe, para que o tempo de
+// resposta não revele quais logins estão cadastrados.
+const DUMMY_PASSWORD_HASH = '$2a$12$qFqfoBQ6/mNLZpWTB3qL4.txE.oHn2Zd1nvH1Fn8sc42yiNJ7qRdm';
+const MAX_LOGIN_LENGTH = 100;
+// bcrypt considera apenas os primeiros 72 bytes; limitar evita abuso de CPU.
+const MAX_PASSWORD_LENGTH = 128;
+
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
@@ -143,6 +150,7 @@ function redirectWithError(res, code) {
 
 export default async function handler(req, res) {
   setCorsHeaders(req, res);
+  res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -265,7 +273,7 @@ export default async function handler(req, res) {
       return;
     }
 
-    const idToken = String(credential || '').trim();
+    const idToken = typeof credential === 'string' ? credential.trim().slice(0, 4096) : '';
     const clientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
 
     if (!idToken) {
@@ -325,9 +333,22 @@ export default async function handler(req, res) {
       return;
     }
     try {
-      const identificador = String(login ?? email ?? '').trim();
-      if (!identificador) {
+      const identificador = typeof (login ?? email) === 'string' ? (login ?? email).trim() : '';
+      if (!identificador || identificador.length > MAX_LOGIN_LENGTH) {
         return res.status(400).json({ success: false, message: 'Login é obrigatório' });
+      }
+      if (typeof senha !== 'string' || !senha || senha.length > MAX_PASSWORD_LENGTH) {
+        return res.status(400).json({ success: false, message: 'Senha é obrigatória' });
+      }
+
+      // Limite adicional por login, para dificultar força bruta distribuída por vários IPs.
+      if (!enforceRateLimit(req, res, {
+        scope: 'auth-login-account',
+        key: identificador.toLowerCase(),
+        limit: 10,
+        windowMs: 15 * 60 * 1000,
+      })) {
+        return;
       }
 
       const user = await prisma.usuario.findFirst({
@@ -336,13 +357,9 @@ export default async function handler(req, res) {
         },
       });
 
-      if (!user) {
-        return res.status(401).json({ success: false, message: 'Login ou senha inválidos' });
-      }
+      const validPassword = await bcrypt.compare(senha, user?.senha || DUMMY_PASSWORD_HASH);
 
-      const validPassword = await bcrypt.compare(String(senha || ''), user.senha);
-
-      if (!validPassword) {
+      if (!user || !validPassword) {
         return res.status(401).json({ success: false, message: 'Login ou senha inválidos' });
       }
 

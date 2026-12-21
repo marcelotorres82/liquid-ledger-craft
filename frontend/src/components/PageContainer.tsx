@@ -66,7 +66,7 @@ const PageContainer = ({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={sparkleTransition}
-      className={cn('min-h-screen pb-28 px-4 pt-12 sm:pt-16 max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto', className)}
+      className={cn('min-h-screen safe-pb-nav px-4 safe-pt max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto', className)}
     >
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -78,13 +78,13 @@ const PageContainer = ({
           className={cn(
             'mb-4 gap-3',
             centerHeading
-              ? 'grid grid-cols-[94px_1fr_auto] items-center'
+              ? 'grid grid-cols-[1fr_auto] min-[400px]:grid-cols-[94px_1fr_auto] items-center'
               : 'flex items-start justify-between'
           )}
         >
-          {centerHeading && <div aria-hidden className="w-[94px] h-1" />}
+          {centerHeading && <div aria-hidden className="hidden min-[400px]:block w-[94px] h-1" />}
 
-          <div className={cn(centerHeading && 'text-center')}>
+          <div className={cn('min-w-0 break-words', centerHeading && 'min-[400px]:text-center')}>
             {titleNode ?? (title ? <h1 className="text-large-title text-foreground">{title}</h1> : null)}
             {subtitle && <p className="text-subhead text-muted-foreground mt-1">{subtitle}</p>}
           </div>
@@ -179,9 +179,9 @@ const PageContainer = ({
                   animate={{ y: 0, opacity: 1 }}
                   exit={{ y: 20, opacity: 0 }}
                   transition={sparkleTransition}
-                  className="fixed inset-0 flex items-center justify-center z-[60] p-4"
+                  className="fixed inset-0 flex items-center justify-center z-[60] p-4 pointer-events-none [&>*]:pointer-events-auto"
                 >
-                  <div className="glass-card w-full max-w-md p-6">
+                  <div className="glass-card w-full max-w-md p-5 sm:p-6 max-h-full overflow-y-auto">
                     <div className="flex items-center justify-between mb-6">
                       <button
                         type="button"
