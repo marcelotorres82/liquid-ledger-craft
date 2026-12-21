@@ -80,7 +80,7 @@ export default function DataToolsCard() {
             ))}
           </div>
           <p className="mt-2 text-[10px] text-muted-foreground">
-            Modo sem cobrança: Gemini gratuito com fallback local; Perplexity abre no navegador.
+            IA: Claude, com Gemini e motor local como reserva; Perplexity abre no navegador.
           </p>
         </div>
       )}

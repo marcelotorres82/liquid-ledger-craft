@@ -43,7 +43,9 @@ const AiInsightsCard = ({ lines, hint, isLoading, source, model, onRefresh, insi
   const modelUnavailable = /n[aã]o informad[ao]/i.test(normalizedModel);
 
   const providerLabel =
-    normalizedSource === 'gemini'
+    normalizedSource === 'claude'
+      ? 'Claude (Anthropic)'
+      : normalizedSource === 'gemini'
       ? 'Google Gemini'
       : normalizedSource === 'fallback'
       ? 'Motor local'

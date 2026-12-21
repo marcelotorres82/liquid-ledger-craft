@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     if (action === 'parse') {
       const parsed = req.body?.imageDataUrl
         ? await parseReceiptImage(req.body.imageDataUrl, { userId })
-        : await parseTransactionIntelligently(req.body?.text, { userId, preferred: 'gemini' });
+        : await parseTransactionIntelligently(req.body?.text, { userId, preferred: 'claude' });
       if (parsed.error) return res.status(400).json({ success: false, message: parsed.error });
       await recordAiRun(prisma, userId, 'smart-entry', parsed.ai, 'success', { source: parsed.transaction.source });
       return res.status(200).json({ success: true, transaction: parsed.transaction, warning: parsed.warning });
