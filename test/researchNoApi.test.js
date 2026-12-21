@@ -4,7 +4,7 @@ import handler from '../routes/research.js';
 import { generateToken } from '../lib/auth.js';
 
 test('pesquisa abre o Perplexity Web sem chamar API externa', async () => {
-  process.env.JWT_SECRET = 'research-test-secret';
+  process.env.JWT_SECRET = 'research-test-secret-with-at-least-32-chars';
   let fetchCalled = false;
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => { fetchCalled = true; throw new Error('fetch externo não deveria ser chamado'); };

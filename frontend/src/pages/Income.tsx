@@ -92,7 +92,7 @@ const Income = ({ onLogout }: IncomeProps) => {
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground mb-2">
               Total de receitas
             </p>
-            <h2 className="text-4xl sm:text-5xl font-semibold tracking-tight tabular text-gradient-green mb-4">
+            <h2 className="text-[clamp(1.85rem,9vw,2.25rem)] sm:text-5xl font-semibold tracking-tight tabular break-words text-gradient-green mb-4">
               {formatCurrency(total)}
             </h2>
             <div className="glass-card-static rounded-2xl p-4">
@@ -229,13 +229,13 @@ const Income = ({ onLogout }: IncomeProps) => {
       />
 
       {isMutating && (
-        <p className="fixed bottom-24 left-1/2 -translate-x-1/2 text-caption text-muted-foreground bg-card/80 px-3 py-1.5 rounded-xl border border-border">
+        <p className="fixed bottom-toast-2 left-1/2 z-40 max-w-[calc(100%-2rem)] text-center -translate-x-1/2 text-caption text-muted-foreground bg-card/80 px-3 py-1.5 rounded-xl border border-border">
           Salvando alterações...
         </p>
       )}
 
       {error && (
-        <p className="fixed bottom-20 left-1/2 -translate-x-1/2 text-caption text-destructive bg-card/80 px-3 py-1.5 rounded-xl border border-border">
+        <p className="fixed bottom-toast left-1/2 z-40 max-w-[calc(100%-2rem)] text-center -translate-x-1/2 text-caption text-destructive bg-card/80 px-3 py-1.5 rounded-xl border border-border">
           {error}
         </p>
       )}

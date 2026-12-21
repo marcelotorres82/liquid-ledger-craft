@@ -22,9 +22,9 @@ const FloatingTabBar = () => {
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={sparkleTransition}
-        className="mx-auto w-fit"
+        className="mx-auto w-full min-[400px]:w-fit"
       >
-        <div className="liquid-nav-shell rounded-3xl px-2 py-2 flex items-center gap-1">
+        <div className="liquid-nav-shell rounded-3xl px-1.5 py-1.5 min-[400px]:px-2 min-[400px]:py-2 flex items-center justify-between gap-0.5 min-[400px]:gap-1">
           {tabs.map((tab) => {
             const isActive =
               tab.path === '/' ? location.pathname === '/' : location.pathname.startsWith(tab.path);
@@ -32,13 +32,15 @@ const FloatingTabBar = () => {
               <button
                 key={tab.path}
                 onClick={() => navigate(tab.path)}
+                aria-label={tab.label}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "relative min-w-0 flex flex-col items-center justify-center gap-1 px-4 py-2 rounded-2xl transition-all duration-300 tap-highlight-none",
+                  "relative flex-1 min-[400px]:flex-none min-w-[44px] min-h-[44px] flex flex-col items-center justify-center gap-1 px-2 min-[400px]:px-4 py-2 rounded-2xl transition-all duration-300 tap-highlight-none",
                   isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                 )}
               >
                 <tab.icon className="h-5 w-5" />
-                <span className="w-full truncate text-center text-[9px] font-medium">
+                <span className="w-full truncate text-center text-[10px] font-medium">
                   {tab.label}
                 </span>
               </button>
