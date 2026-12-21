@@ -1,4 +1,4 @@
-const CACHE_NAME = 'app-financeiro-v4';
+const CACHE_NAME = 'app-financeiro-v5';
 const PRECACHE = ['/app/', '/app/index.html', '/app/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -20,6 +20,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
 
   if (event.request.mode === 'navigate') {
     event.respondWith(

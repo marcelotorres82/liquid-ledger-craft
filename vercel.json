@@ -22,6 +22,18 @@
       "destination": "/api/ai?route=smart-entry"
     },
     {
+      "source": "/api/auth/google",
+      "destination": "/api/auth?action=google"
+    },
+    {
+      "source": "/api/auth/google/callback",
+      "destination": "/api/auth?action=google-callback"
+    },
+    {
+      "source": "/api/auth/google/config",
+      "destination": "/api/auth?action=google-config"
+    },
+    {
       "source": "/app",
       "destination": "/app/index.html"
     },
@@ -30,13 +42,21 @@
       "destination": "/app/index.html"
     }
   ],
+  "schedules": {
+    "lembrete-diario-telegram": {
+      "schedule": "0 21 * * *",
+      "timezone": "America/Sao_Paulo",
+      "path": "/api/telegram",
+      "requestMethod": "POST"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://web.telegram.org; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data:; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com; frame-ancestors 'self' https://web.telegram.org; upgrade-insecure-requests"
         },
         {
           "key": "Strict-Transport-Security",
@@ -56,7 +76,7 @@
         },
         {
           "key": "Cross-Origin-Opener-Policy",
-          "value": "same-origin"
+          "value": "same-origin-allow-popups"
         }
       ]
     },

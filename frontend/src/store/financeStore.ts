@@ -189,8 +189,7 @@ export const useFinanceStore = create<FinanceStore>((set, get) => ({
       return;
     }
 
-    await get().refreshData();
-    await get().refreshInsights();
+    await Promise.all([get().refreshData(), get().refreshInsights()]);
     set({ hasInitialized: true });
   },
 
@@ -217,8 +216,7 @@ export const useFinanceStore = create<FinanceStore>((set, get) => ({
     const nextPeriod = shiftMonth(currentMonth, currentYear, direction);
 
     set({ currentMonth: nextPeriod.month, currentYear: nextPeriod.year });
-    await get().refreshData();
-    await get().refreshInsights();
+    await Promise.all([get().refreshData(), get().refreshInsights()]);
   },
 
   setPeriod: async (month, year) => {
@@ -226,8 +224,7 @@ export const useFinanceStore = create<FinanceStore>((set, get) => ({
     const normalizedYear = Number.parseInt(String(year), 10) || get().currentYear;
 
     set({ currentMonth: normalizedMonth, currentYear: normalizedYear });
-    await get().refreshData();
-    await get().refreshInsights();
+    await Promise.all([get().refreshData(), get().refreshInsights()]);
   },
 
   refreshInsights: async () => {

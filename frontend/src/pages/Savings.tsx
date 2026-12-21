@@ -6,6 +6,7 @@ import GlassProgressBar from '@/components/GlassProgressBar';
 import AnimatedNumber from '@/components/AnimatedNumber';
 import { getShortMonthName } from '@/lib/format';
 import { useFinanceStore } from '@/store/financeStore';
+import PlanningCard from '@/components/PlanningCard';
 
 interface SavingsProps {
   onLogout: () => void;
@@ -76,6 +77,8 @@ const Savings = ({ onLogout }: SavingsProps) => {
 
   return (
     <PageContainer title="Caixinhas" subtitle="Metas inteligentes de economia" onLogout={onLogout}>
+      <PlanningCard />
+
       <GlassCard delay={0.1} className="mb-6 text-center oppo-card glass-refractive py-8">
         <p className="text-caption text-muted-foreground uppercase tracking-[0.2em] mb-2">Total acumulado</p>
         <div className="text-large-title text-foreground">

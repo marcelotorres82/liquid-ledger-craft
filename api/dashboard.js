@@ -201,83 +201,36 @@ export default async function handler(req, res) {
     const inicioCiclo = getMonthStart(ciclo.ano, ciclo.mes);
     const mesesNoCiclo = listMonthsInRange(ciclo.mes, ciclo.ano, mes, ano);
 
-	    const [
-	      receitasFixas,
-	      receitasVariaveis,
-	      despesasFixas,
-	      despesasAvulsas,
-	      parceladas,
-	      receitasFixasCiclo,
-	      receitasVariaveisCiclo,
-	      despesasAvulsasCiclo,
-	      caixinhasLancamentosCiclo,
-	      despesasFixasIndividuais,
-	      despesasAvulsasIndividuais,
-	    ] = await Promise.all([
-	      prisma.receita.aggregate({
-	        where: {
-	          usuarioId: userId,
-	          tipo: 'fixa',
-	          dataRegistro: {
-	            gte: inicioMes,
-	            lt: inicioMesSeguinte,
-	          },
-	        },
-	        _sum: { valor: true },
-	      }),
-      prisma.receita.aggregate({
-        where: {
-          usuarioId: userId,
-          tipo: 'variavel',
-          dataRegistro: {
-            gte: inicioMes,
-            lt: inicioMesSeguinte,
-          },
-        },
-        _sum: { valor: true },
+    const [
+      parceladas,
+      receitasFixasCiclo,
+      receitasVariaveisCiclo,
+      despesasAvulsasCiclo,
+      caixinhasLancamentosCiclo,
+      despesasFixasIndividuais,
+    ] = await Promise.all([
+      prisma.despesa.findMany({
+        where: { usuarioId: userId, tipo: 'parcelada' },
+        include: { pagamentos: { where: { mes, ano } } },
       }),
-      prisma.despesa.aggregate({
+      prisma.receita.findMany({
         where: {
           usuarioId: userId,
           tipo: 'fixa',
-          dataInicio: {
+          dataRegistro: {
+            gte: inicioCiclo,
             lt: inicioMesSeguinte,
           },
         },
-        _sum: { valorParcela: true },
+        select: {
+          valor: true,
+          dataRegistro: true,
+        },
       }),
-      prisma.despesa.aggregate({
+      prisma.receita.findMany({
         where: {
           usuarioId: userId,
-          tipo: 'avulsa',
-          dataInicio: {
-            gte: inicioMes,
-            lt: inicioMesSeguinte,
-          },
-        },
-        _sum: { valorParcela: true },
-      }),
-	      prisma.despesa.findMany({
-	        where: { usuarioId: userId, tipo: 'parcelada' },
-	      }),
-	      prisma.receita.findMany({
-	        where: {
-	          usuarioId: userId,
-	          tipo: 'fixa',
-	          dataRegistro: {
-	            gte: inicioCiclo,
-	            lt: inicioMesSeguinte,
-	          },
-	        },
-	        select: {
-	          valor: true,
-	          dataRegistro: true,
-	        },
-	      }),
-	      prisma.receita.findMany({
-	        where: {
-	          usuarioId: userId,
-	          tipo: 'variavel',
+          tipo: 'variavel',
           dataRegistro: {
             gte: inicioCiclo,
             lt: inicioMesSeguinte,
@@ -300,6 +253,7 @@ export default async function handler(req, res) {
         select: {
           valorParcela: true,
           dataInicio: true,
+          paga: true,
         },
       }),
       prisma.receita.findMany({
@@ -321,7 +275,7 @@ export default async function handler(req, res) {
         },
         orderBy: { dataRegistro: 'asc' },
       }),
-      // Buscar despesas fixas individuais para verificar status de pagamento
+      // Buscar despesas fixas individuais para verificar total e status de pagamento
       prisma.despesa.findMany({
         where: {
           usuarioId: userId,
@@ -336,18 +290,6 @@ export default async function handler(req, res) {
           pagamentos: { where: { mes, ano } },
         },
       }),
-      // Buscar despesas avulsas individuais para verificar status de pagamento
-      prisma.despesa.findMany({
-        where: {
-          usuarioId: userId,
-          tipo: 'avulsa',
-          dataInicio: {
-            gte: inicioMes,
-            lt: inicioMesSeguinte,
-          },
-        },
-        select: { valorParcela: true, paga: true },
-      }),
     ]);
 
     let despesasParceladas = 0;
@@ -360,7 +302,10 @@ export default async function handler(req, res) {
       }
 
       despesasParceladas += installment.valorParcelaMes;
-      if (despesa.paga) {
+      const isParcelaPaga = Array.isArray(despesa.pagamentos)
+        ? despesa.pagamentos.length > 0
+        : Boolean(despesa.paga);
+      if (isParcelaPaga) {
         despesasParceladasPagas += installment.valorParcelaMes;
       }
       parcelamentosAtivos.push({
@@ -376,17 +321,28 @@ export default async function handler(req, res) {
       });
     });
 
-    const receitasFixasTotal = toNumber(receitasFixas._sum.valor);
-    const receitasVariaveisTotal = toNumber(receitasVariaveis._sum.valor);
-    const despesasFixasTotal = toNumber(despesasFixas._sum.valorParcela);
-    const despesasAvulsasTotal = toNumber(despesasAvulsas._sum.valorParcela);
+    const receitasFixasPorMes = mapTotalsByMonth(receitasFixasCiclo, 'dataRegistro', 'valor');
+    const receitasVariaveisPorMes = mapTotalsByMonth(receitasVariaveisCiclo, 'dataRegistro', 'valor');
+    const despesasAvulsasPorMes = mapTotalsByMonth(despesasAvulsasCiclo, 'dataInicio', 'valorParcela');
+
+    const currentMonthKey = getMonthYearKey(ano, mes);
+    const receitasFixasTotal = toNumber(receitasFixasPorMes.get(currentMonthKey));
+    const receitasVariaveisTotal = toNumber(receitasVariaveisPorMes.get(currentMonthKey));
+    const despesasFixasTotal = despesasFixasIndividuais.reduce(
+      (sum, d) => sum + toNumber(d.valorParcela),
+      0
+    );
+    const despesasAvulsasTotal = toNumber(despesasAvulsasPorMes.get(currentMonthKey));
 
     // Calcular total de despesas pagas
     const despesasFixasPagas = despesasFixasIndividuais
       .filter((d) => d.pagamentos && d.pagamentos.length > 0)
       .reduce((sum, d) => sum + toNumber(d.valorParcela), 0);
-    const despesasAvulsasPagas = despesasAvulsasIndividuais
-      .filter((d) => d.paga)
+    const despesasAvulsasPagas = despesasAvulsasCiclo
+      .filter((d) => {
+        const dt = new Date(d.dataInicio);
+        return dt >= inicioMes && dt < inicioMesSeguinte && d.paga;
+      })
       .reduce((sum, d) => sum + toNumber(d.valorParcela), 0);
 
     const totalReceitas = receitasFixasTotal + receitasVariaveisTotal;
@@ -405,14 +361,10 @@ export default async function handler(req, res) {
       { categoria: 'Avulsas', chave: 'avulsas', valor: despesasAvulsasTotal },
       { categoria: 'Parceladas', chave: 'parceladas', valor: despesasParceladas },
     ];
-	    const gastosDistribuicao = gastosBase.map((item) => ({
-	      ...item,
-	      percentual: totalDespesas > 0 ? roundMoney((item.valor / totalDespesas) * 100) : 0,
-	    }));
-
-	    const receitasFixasPorMes = mapTotalsByMonth(receitasFixasCiclo, 'dataRegistro', 'valor');
-	    const receitasVariaveisPorMes = mapTotalsByMonth(receitasVariaveisCiclo, 'dataRegistro', 'valor');
-	    const despesasAvulsasPorMes = mapTotalsByMonth(despesasAvulsasCiclo, 'dataInicio', 'valorParcela');
+    const gastosDistribuicao = gastosBase.map((item) => ({
+      ...item,
+      percentual: totalDespesas > 0 ? roundMoney((item.valor / totalDespesas) * 100) : 0,
+    }));
 	    const guardadoManualPorMes = new Map();
 	    const ajustesCaixinhasPorMes = new Map();
 	    const resetsCaixinhasPorMes = new Set();

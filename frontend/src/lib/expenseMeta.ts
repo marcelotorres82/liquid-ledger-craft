@@ -8,6 +8,7 @@ export interface ExpenseCategoryMeta {
 }
 
 export const EXPENSE_CATEGORIES: ExpenseCategoryMeta[] = [
+  { key: 'cartao_credito', label: 'Cartão de crédito', color: '#EF4444', icon: '💳' },
   { key: 'contas_fixas', label: 'Contas fixas', color: '#3B82F6', icon: '🏠' },
   { key: 'contas_variaveis', label: 'Contas variáveis', color: '#8B5CF6', icon: '📄' },
   { key: 'transporte', label: 'Transporte', color: '#06B6D4', icon: '🚗' },

@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { motion, useSpring, useTransform } from "framer-motion";
+import { cn } from "@/lib/utils";
 
 interface AnimatedNumberProps {
   value: number;
@@ -19,7 +20,7 @@ const AnimatedNumber = ({ value, prefix = "", suffix = "", className, decimals =
     spring.set(value);
   }, [value, spring]);
 
-  return <motion.span className={className}>{display}</motion.span>;
+  return <motion.span className={cn("tabular-nums privacy-sensitive", className)}>{display}</motion.span>;
 };
 
 export default AnimatedNumber;

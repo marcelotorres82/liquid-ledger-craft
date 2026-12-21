@@ -440,7 +440,7 @@ const ExpenseSheet = ({ open, onClose, onSave, initialDate, referenceMonth, edit
                       }}
                       className={cn(
                         'payment-switch tap-highlight-none',
-                        paga ? 'payment-switch-off' : 'payment-switch-on'
+                        paga ? 'payment-switch-on' : 'payment-switch-off'
                       )}
                       aria-label={paga ? 'Marcar como não paga' : 'Marcar como paga'}
                     >

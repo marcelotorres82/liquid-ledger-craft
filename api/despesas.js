@@ -206,8 +206,125 @@ export default async function handler(req, res) {
     const reference = getReferencePeriod();
     const mes = parseInt(req.query.mes, 10) || reference.mes;
     const ano = parseInt(req.query.ano, 10) || reference.ano;
+    const resumo = String(req.query.resumo || '').toLowerCase();
 
     try {
+      if (resumo === 'anual') {
+        const inicioAno = new Date(Date.UTC(ano, 0, 1));
+        const inicioAnoSeguinte = new Date(Date.UTC(ano + 1, 0, 1));
+
+        const [fixasAno, avulsasAno, parceladasAno] = await Promise.all([
+          prisma.despesa.findMany({
+            where: {
+              usuarioId: userId,
+              tipo: 'fixa',
+              dataInicio: { lt: inicioAnoSeguinte },
+            },
+            include: { pagamentos: { where: { ano } } },
+            orderBy: { dataInicio: 'desc' },
+          }),
+          prisma.despesa.findMany({
+            where: {
+              usuarioId: userId,
+              tipo: 'avulsa',
+              dataInicio: {
+                gte: inicioAno,
+                lt: inicioAnoSeguinte,
+              },
+            },
+            orderBy: { dataInicio: 'desc' },
+          }),
+          prisma.despesa.findMany({
+            where: {
+              usuarioId: userId,
+              tipo: 'parcelada',
+            },
+            include: { pagamentos: { where: { ano } } },
+            orderBy: { dataInicio: 'desc' },
+          }),
+        ]);
+
+        const meses = Array.from({ length: 12 }, (_, idx) => {
+          const mesRef = idx + 1;
+          const inicioMesRef = new Date(Date.UTC(ano, mesRef - 1, 1));
+          const inicioMesSeguinteRef = new Date(Date.UTC(ano, mesRef, 1));
+
+          const despesasFixasMes = fixasAno
+            .filter((d) => new Date(d.dataInicio) < inicioMesSeguinteRef)
+            .map((d) =>
+              mapDespesaToFrontend({
+                ...d,
+                pagamentos: Array.isArray(d.pagamentos)
+                  ? d.pagamentos.filter((p) => p.mes === mesRef && p.ano === ano)
+                  : [],
+              })
+            );
+
+          const despesasAvulsasMes = avulsasAno
+            .filter((d) => {
+              const dt = new Date(d.dataInicio);
+              return dt >= inicioMesRef && dt < inicioMesSeguinteRef;
+            })
+            .map(mapDespesaToFrontend);
+
+          const despesasParceladasMes = parceladasAno
+            .map((d) => {
+              const dataInicio = new Date(d.dataInicio);
+              if (Number.isNaN(dataInicio.getTime())) return null;
+
+              const mesInicio = dataInicio.getUTCMonth() + 1;
+              const anoInicio = dataInicio.getUTCFullYear();
+              const parcelasTotal = Number(d.parcelasTotal) || 1;
+              const mesesDecorridos = (ano - anoInicio) * 12 + (mesRef - mesInicio);
+
+              if (mesesDecorridos >= 0 && mesesDecorridos < parcelasTotal) {
+                const parcelaAtual = mesesDecorridos + 1;
+                const valorParcelaMes = getValorParcelaMes(d, parcelaAtual);
+                return {
+                  ...mapDespesaToFrontend({
+                    ...d,
+                    pagamentos: Array.isArray(d.pagamentos)
+                      ? d.pagamentos.filter((p) => p.mes === mesRef && p.ano === ano)
+                      : [],
+                  }),
+                  valor_parcela_mes: valorParcelaMes,
+                  valor_parcela_regular: toNumber(d.valorParcela),
+                  parcela_atual: parcelaAtual,
+                  progresso: Math.round((parcelaAtual / parcelasTotal) * 100),
+                };
+              }
+              return null;
+            })
+            .filter(Boolean);
+
+          const totalFixasMes = despesasFixasMes.reduce((sum, d) => sum + d.valor_parcela, 0);
+          const totalAvulsasMes = despesasAvulsasMes.reduce((sum, d) => sum + d.valor_parcela, 0);
+          const totalParceladasMes = despesasParceladasMes.reduce(
+            (sum, d) => sum + d.valor_parcela_mes,
+            0
+          );
+
+          return {
+            success: true,
+            mes: mesRef,
+            ano,
+            despesas_fixas: despesasFixasMes,
+            despesas_avulsas: despesasAvulsasMes,
+            despesas_parceladas: despesasParceladasMes,
+            total_fixas: totalFixasMes,
+            total_avulsas: totalAvulsasMes,
+            total_parceladas: totalParceladasMes,
+            total_geral: totalFixasMes + totalAvulsasMes + totalParceladasMes,
+          };
+        });
+
+        return res.status(200).json({
+          success: true,
+          ano,
+          meses,
+        });
+      }
+
       const inicioMes = new Date(Date.UTC(ano, mes - 1, 1));
       const inicioMesSeguinte = new Date(Date.UTC(ano, mes, 1));
 

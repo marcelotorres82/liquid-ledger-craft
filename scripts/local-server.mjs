@@ -15,6 +15,7 @@ const mimeTypes = {
   '.ico': 'image/x-icon',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.otf': 'font/otf',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.webmanifest': 'application/manifest+json',
@@ -70,8 +71,19 @@ const server = createServer(async (req, nativeRes) => {
     if (url.pathname.startsWith('/api/')) {
       const requestedRoute = url.pathname.slice('/api/'.length);
       const consolidatedRoutes = new Set(['ai-status', 'copilot', 'research', 'smart-entry']);
-      const routeName = consolidatedRoutes.has(requestedRoute) ? 'ai' : requestedRoute;
-      if (consolidatedRoutes.has(requestedRoute)) url.searchParams.set('route', requestedRoute);
+      const oauthRoutes = {
+        'auth/google': 'google',
+        'auth/google/callback': 'google-callback',
+        'auth/google/config': 'google-config',
+      };
+      let routeName = requestedRoute;
+      if (consolidatedRoutes.has(requestedRoute)) {
+        routeName = 'ai';
+        url.searchParams.set('route', requestedRoute);
+      } else if (oauthRoutes[requestedRoute]) {
+        routeName = 'auth';
+        url.searchParams.set('action', oauthRoutes[requestedRoute]);
+      }
       if (!/^[a-z0-9-]+$/i.test(routeName)) return res.status(404).json({ success: false, message: 'Rota não encontrada' });
       const routeFile = resolve(apiRoot, `${routeName}.js`);
       if (!routeFile.startsWith(`${apiRoot}${sep}`) || !existsSync(routeFile)) {

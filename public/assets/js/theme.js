@@ -1,10 +1,11 @@
 (function initThemeSystem() {
-  const STORAGE_KEY = 'app-theme';
+  const STORAGE_KEY = 'app-financeiro-theme';
+  const LEGACY_KEY = 'app-theme';
   const root = document.documentElement;
 
   function readStoredTheme() {
     try {
-      return localStorage.getItem(STORAGE_KEY);
+      return localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
     } catch {
       return null;
     }
@@ -13,6 +14,7 @@
   function writeStoredTheme(theme) {
     try {
       localStorage.setItem(STORAGE_KEY, theme);
+      localStorage.setItem(LEGACY_KEY, theme);
     } catch {
       // Ignora ambientes sem acesso ao storage
     }

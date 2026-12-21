@@ -126,6 +126,16 @@ export function getDespesas(month: number, year: number): Promise<DespesasRespon
   return request<DespesasResponse>(`/despesas?mes=${month}&ano=${year}`);
 }
 
+export async function getDespesasAnual(year: number): Promise<DespesasResponse[]> {
+  const response = await request<{ success: boolean; ano?: number; meses?: DespesasResponse[] } & Partial<DespesasResponse>>(
+    `/despesas?ano=${year}&resumo=anual`
+  );
+  if (Array.isArray(response.meses) && response.meses.length === 12) {
+    return response.meses;
+  }
+  return Promise.all(Array.from({ length: 12 }, (_, index) => getDespesas(index + 1, year)));
+}
+
 export function createDespesa(payload: {
   descricao: string;
   valor_parcela: number;

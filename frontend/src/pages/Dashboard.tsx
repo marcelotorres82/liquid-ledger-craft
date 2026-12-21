@@ -120,72 +120,89 @@ const Dashboard = ({ onLogout }: DashboardProps) => {
   const totalExpenses = dashboard?.despesas.total || 0;
   const balance = dashboard?.balanco || 0;
   const savingsRate = totalIncome > 0 ? Math.round((balance / totalIncome) * 100) : 0;
-  const recurringIncome = receitasFixas.reduce((sum, item) => sum + Number(item.valor || 0), 0);
-  const recurringExpenses =
-    despesasFixas.reduce((sum, item) => sum + Number(item.valor_parcela || 0), 0) +
-    despesasParceladas.reduce((sum, item) => sum + Number(item.valor_parcela_mes ?? item.valor_parcela), 0);
+  const recurringIncome = useMemo(
+    () => receitasFixas.reduce((sum, item) => sum + Number(item.valor || 0), 0),
+    [receitasFixas]
+  );
+  const recurringExpenses = useMemo(
+    () =>
+      despesasFixas.reduce((sum, item) => sum + Number(item.valor_parcela || 0), 0) +
+      despesasParceladas.reduce((sum, item) => sum + Number(item.valor_parcela_mes ?? item.valor_parcela), 0),
+    [despesasFixas, despesasParceladas]
+  );
   const recurringMonthlyNet = recurringIncome - recurringExpenses;
-  const projectedBalances = [30, 60, 90].map((days) => ({
-    days,
-    value: balance + recurringMonthlyNet * (days / 30),
-  }));
+  const projectedBalances = useMemo(
+    () =>
+      [30, 60, 90].map((days) => ({
+        days,
+        value: balance + recurringMonthlyNet * (days / 30),
+      })),
+    [balance, recurringMonthlyNet]
+  );
   const recurringNetLabel = recurringMonthlyNet >= 0 ? 'Tendência positiva' : 'Tendência de déficit';
 
-  const recentTransactions: RecentTransaction[] = [
-    ...receitasFixas.map((item) => ({
-      id: `rf-${item.id}`,
-      icon: getIncomeIcon(item.descricao),
-      title: item.descricao,
-      subtitle: `Receita fixa · ${formatDate(item.data_registro)}`,
-      amount: item.valor,
-      type: 'income' as const,
-      sortDate: new Date(`${item.data_registro}T00:00:00`).getTime(),
-    })),
-    ...receitasVariaveis.map((item) => ({
-      id: `rv-${item.id}`,
-      icon: getIncomeIcon(item.descricao),
-      title: item.descricao,
-      subtitle: `Receita variável · ${formatDate(item.data_registro)}`,
-      amount: item.valor,
-      type: 'income' as const,
-      sortDate: new Date(`${item.data_registro}T00:00:00`).getTime(),
-    })),
-    ...despesasFixas.map((item) => ({
-      id: `df-${item.id}`,
-      icon: getExpenseIcon(item.descricao, item.tipo),
-      title: parseExpenseDescription(item.descricao, item.tipo).description,
-      subtitle: `Despesa fixa · ${formatDate(item.data_inicio)}`,
-      amount: item.valor_parcela,
-      type: 'expense' as const,
-      sortDate: new Date(`${item.data_inicio}T00:00:00`).getTime(),
-    })),
-    ...despesasAvulsas.map((item) => ({
-      id: `da-${item.id}`,
-      icon: getExpenseIcon(item.descricao, item.tipo),
-      title: parseExpenseDescription(item.descricao, item.tipo).description,
-      subtitle: `Despesa avulsa · ${formatDate(item.data_inicio)}`,
-      amount: item.valor_parcela,
-      type: 'expense' as const,
-      sortDate: new Date(`${item.data_inicio}T00:00:00`).getTime(),
-    })),
-    ...despesasParceladas.map((item) => ({
-      id: `dp-${item.id}`,
-      icon: getExpenseIcon(item.descricao, item.tipo),
-      title: parseExpenseDescription(item.descricao, item.tipo).description,
-      subtitle: `Parcelada ${item.parcela_atual || 1}/${item.parcelas_total || 1} · ${formatDate(item.data_inicio)}`,
-      amount: Number(item.valor_parcela_mes ?? item.valor_parcela),
-      type: 'expense' as const,
-      sortDate: new Date(`${item.data_inicio}T00:00:00`).getTime(),
-    })),
-  ]
-    .sort((a, b) => b.sortDate - a.sortDate);
+  const recentTransactions = useMemo<RecentTransaction[]>(
+    () =>
+      [
+        ...receitasFixas.map((item) => ({
+          id: `rf-${item.id}`,
+          icon: getIncomeIcon(item.descricao),
+          title: item.descricao,
+          subtitle: `Receita fixa · ${formatDate(item.data_registro)}`,
+          amount: item.valor,
+          type: 'income' as const,
+          sortDate: new Date(`${item.data_registro}T00:00:00`).getTime(),
+        })),
+        ...receitasVariaveis.map((item) => ({
+          id: `rv-${item.id}`,
+          icon: getIncomeIcon(item.descricao),
+          title: item.descricao,
+          subtitle: `Receita variável · ${formatDate(item.data_registro)}`,
+          amount: item.valor,
+          type: 'income' as const,
+          sortDate: new Date(`${item.data_registro}T00:00:00`).getTime(),
+        })),
+        ...despesasFixas.map((item) => ({
+          id: `df-${item.id}`,
+          icon: getExpenseIcon(item.descricao, item.tipo),
+          title: parseExpenseDescription(item.descricao, item.tipo).description,
+          subtitle: `Despesa fixa · ${formatDate(item.data_inicio)}`,
+          amount: item.valor_parcela,
+          type: 'expense' as const,
+          sortDate: new Date(`${item.data_inicio}T00:00:00`).getTime(),
+        })),
+        ...despesasAvulsas.map((item) => ({
+          id: `da-${item.id}`,
+          icon: getExpenseIcon(item.descricao, item.tipo),
+          title: parseExpenseDescription(item.descricao, item.tipo).description,
+          subtitle: `Despesa avulsa · ${formatDate(item.data_inicio)}`,
+          amount: item.valor_parcela,
+          type: 'expense' as const,
+          sortDate: new Date(`${item.data_inicio}T00:00:00`).getTime(),
+        })),
+        ...despesasParceladas.map((item) => ({
+          id: `dp-${item.id}`,
+          icon: getExpenseIcon(item.descricao, item.tipo),
+          title: parseExpenseDescription(item.descricao, item.tipo).description,
+          subtitle: `Parcelada ${item.parcela_atual || 1}/${item.parcelas_total || 1} · ${formatDate(item.data_inicio)}`,
+          amount: Number(item.valor_parcela_mes ?? item.valor_parcela),
+          type: 'expense' as const,
+          sortDate: new Date(`${item.data_inicio}T00:00:00`).getTime(),
+        })),
+      ].sort((a, b) => b.sortDate - a.sortDate),
+    [receitasFixas, receitasVariaveis, despesasFixas, despesasAvulsas, despesasParceladas]
+  );
 
-  const insights = parseInsightLines(insight);
+  const insights = useMemo(() => parseInsightLines(insight), [insight]);
   const now = new Date();
   const isCurrentPeriod = currentMonth === now.getMonth() + 1 && currentYear === now.getFullYear();
-  const reminderReferenceDate = isCurrentPeriod
-    ? normalizeStartOfDay(now)
-    : new Date(currentYear, currentMonth - 1, 1);
+  const reminderReferenceDate = useMemo(
+    () =>
+      isCurrentPeriod
+        ? normalizeStartOfDay(new Date())
+        : new Date(currentYear, currentMonth - 1, 1),
+    [isCurrentPeriod, currentYear, currentMonth]
+  );
   const dueReminders = useMemo<DueReminder[]>(() => {
     const reminders: DueReminder[] = [
       ...despesasFixas
