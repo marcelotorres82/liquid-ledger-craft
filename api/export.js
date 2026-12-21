@@ -5,8 +5,13 @@ import { loadFinancialContext } from '../lib/finance/snapshot.js';
 import { handleApiError } from '../lib/errorHandler.js';
 
 function csvCell(value) {
-  const text = String(value ?? '');
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  let text = String(value ?? '');
+  // Evita injeção de fórmulas ao abrir o CSV no Excel/Sheets
+  // (descrições vindas de importações ou do Telegram podem começar com = + - @).
+  if (/^[=+\-@\t\r]/.test(text) && !/^-?\d+([.,]\d+)?$/.test(text)) {
+    text = `'${text}`;
+  }
+  return /[";,\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 function toCsv(context) {
@@ -20,7 +25,7 @@ function toCsv(context) {
 function toIcs(context) {
   const events = context.recentTransactions.filter((item) => item.kind === 'expense' && !item.paid).map((item, index) => [
     'BEGIN:VEVENT', `UID:liquid-ledger-${index}-${item.date}`, `DTSTART;VALUE=DATE:${item.date.replaceAll('-', '')}`,
-    `SUMMARY:${String(item.description).replace(/[\n,;]/g, ' ')}`,
+    `SUMMARY:${String(item.description).replace(/[\r\n,;\\]/g, ' ').slice(0, 200)}`,
     `DESCRIPTION:Conta de R$ ${item.amount.toFixed(2)} registrada no Liquid Ledger`, 'END:VEVENT',
   ].join('\r\n'));
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Liquid Ledger//Finance//PT-BR', ...events, 'END:VCALENDAR'].join('\r\n');

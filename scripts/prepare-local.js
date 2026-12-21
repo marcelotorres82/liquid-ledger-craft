@@ -16,7 +16,9 @@ const schema = 'lib/prisma/schema-fixed.prisma';
 const prismaCli = 'node_modules/prisma/build/index.js';
 
 mkdirSync('lib/prisma/.local', { recursive: true });
-if (!existsSync('lib/prisma/.local/finance.db')) {
+// dev.db não é mais versionado (continha hash de senha). Se existir localmente,
+// é usado como base; caso contrário o banco é criado pelo `db push` e o seed roda.
+if (!existsSync('lib/prisma/.local/finance.db') && existsSync('lib/prisma/dev.db')) {
   copyFileSync('lib/prisma/dev.db', 'lib/prisma/.local/finance.db');
 }
 

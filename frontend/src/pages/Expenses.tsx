@@ -140,7 +140,7 @@ const Expenses = ({ onLogout }: ExpensesProps) => {
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground mb-2">
               Total de despesas
             </p>
-            <h2 className="text-4xl sm:text-5xl font-semibold tracking-tight tabular text-destructive mb-4">
+            <h2 className="text-[clamp(1.85rem,9vw,2.25rem)] sm:text-5xl font-semibold tracking-tight tabular break-words text-destructive mb-4">
               {formatCurrency(total)}
             </h2>
             <div className="grid grid-cols-2 gap-2 sm:gap-4">
@@ -302,7 +302,7 @@ const Expenses = ({ onLogout }: ExpensesProps) => {
       {/* Removed isMutating toast for instant UX */}
 
       {error && (
-        <p className="fixed bottom-20 left-1/2 -translate-x-1/2 text-caption text-destructive bg-card/80 px-3 py-1.5 rounded-xl border border-border">
+        <p className="fixed bottom-toast left-1/2 z-40 max-w-[calc(100%-2rem)] text-center -translate-x-1/2 text-caption text-destructive bg-card/80 px-3 py-1.5 rounded-xl border border-border">
           {error}
         </p>
       )}
