@@ -1,7 +1,7 @@
 import prisma from '../lib/prisma.js';
 import { verifyToken } from '../lib/auth.js';
 import { setCorsHeaders } from '../lib/cors.js';
-import { getAiAvailability } from '../lib/ai/providers.js';
+import { getAiAvailability, getAiMode, getClaudeSettings } from '../lib/ai/providers.js';
 import { handleApiError } from '../lib/errorHandler.js';
 
 export default async function handler(req, res) {
@@ -14,7 +14,7 @@ export default async function handler(req, res) {
 
   try {
     const configured = getAiAvailability();
-    const mode = String(process.env.AI_PROVIDER_MODE || 'gemini-only').toLowerCase();
+    const mode = getAiMode();
     const recentRuns = await prisma.execucaoIA
       .findMany({
         where: { usuarioId: userId },
@@ -27,8 +27,14 @@ export default async function handler(req, res) {
     return res.status(200).json({
       success: true,
       providers: {
+        claude: {
+          configured: Boolean(process.env.ANTHROPIC_API_KEY),
+          enabled: configured.claude,
+          model: getClaudeSettings().model,
+          purpose: 'Copiloto, lançamentos, recibos e insights',
+        },
         openai: { configured: Boolean(process.env.OPENAI_API_KEY), enabled: configured.openai, purpose: 'Desativada no modo sem cobrança' },
-        gemini: { configured: Boolean(process.env.GEMINI_API_KEY), enabled: configured.gemini, purpose: 'Copiloto, lançamentos, recibos e insights' },
+        gemini: { configured: Boolean(process.env.GEMINI_API_KEY), enabled: configured.gemini, purpose: mode === 'claude-first' ? 'Reserva quando o Claude falhar' : 'Copiloto, lançamentos, recibos e insights' },
         perplexity: { configured: true, enabled: true, purpose: 'Pesquisa pelo site, sem API' },
         local: { configured: true, purpose: 'Fallback sem custo' },
       },

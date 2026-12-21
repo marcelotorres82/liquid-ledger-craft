@@ -100,7 +100,7 @@ export default async function handler(req, res) {
       let result;
       try {
         result = await generateStructured({
-          preferred: 'gemini', userId, schema: INSIGHTS_SCHEMA, schemaName: 'financial_insights',
+          preferred: 'claude', userId, schema: INSIGHTS_SCHEMA, schemaName: 'financial_insights',
           instructions: 'Gere 3 ou 4 insights financeiros pessoais acionáveis em português do Brasil. Compare meses e categorias somente com os dados fornecidos. Use valores exatos nas evidências. Não recomende ativos ou produtos financeiros. Toda ação deve exigir confirmação no aplicativo.',
           input: JSON.stringify({ selectedPeriod: { month, year }, context }),
         });

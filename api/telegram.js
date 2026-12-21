@@ -321,7 +321,7 @@ async function handleMessage({ message, botToken, webAppUrl, allowedUserIds, fet
     return { handled: true, command };
   }
 
-  const parsed = await parseTransactionIntelligently(message.text, { preferred: 'gemini', env });
+  const parsed = await parseTransactionIntelligently(message.text, { preferred: 'claude', env });
   const transaction = parsed.transaction;
   if (!transaction || parsed.error) {
     await callTelegram(

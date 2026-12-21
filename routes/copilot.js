@@ -2,7 +2,7 @@ import prisma from '../lib/prisma.js';
 import { verifyToken } from '../lib/auth.js';
 import { setCorsHeaders } from '../lib/cors.js';
 import { enforceRateLimit } from '../lib/rateLimit.js';
-import { generateStructured, recordAiRun } from '../lib/ai/providers.js';
+import { generateStructured, recordAiRun, redactSecrets } from '../lib/ai/providers.js';
 import { buildLocalCopilotAnswer, parseRequestedPeriodMonths } from '../lib/ai/copilotFallback.js';
 import { loadFinancialContext } from '../lib/finance/snapshot.js';
 import { handleApiError } from '../lib/errorHandler.js';
@@ -29,8 +29,7 @@ const COPILOT_SCHEMA = {
 };
 
 function safeErrorMessage(error) {
-  return String(error instanceof Error ? error.message : 'falha desconhecida')
-    .replace(/AIza[A-Za-z0-9_-]+/g, '[REDACTED]')
+  return redactSecrets(error instanceof Error ? error.message : 'falha desconhecida')
     .replace(/\s+/g, ' ')
     .slice(0, 800);
 }
@@ -51,7 +50,7 @@ export default async function handler(req, res) {
     let result;
     try {
       result = await generateStructured({
-        preferred: 'gemini', userId, schema: COPILOT_SCHEMA, schemaName: 'financial_copilot',
+        preferred: 'claude', userId, schema: COPILOT_SCHEMA, schemaName: 'financial_copilot',
         instructions: [
           'Você é um copiloto financeiro pessoal em português do Brasil.',
           'Use somente os dados fornecidos. Não dê recomendação de investimento específica.',
@@ -65,7 +64,7 @@ export default async function handler(req, res) {
       await recordAiRun(prisma, userId, 'copilot', result, 'success', { questionLength: question.length });
     } catch (error) {
       const reason = safeErrorMessage(error);
-      console.warn('[copilot] Gemini indisponível; usando fallback local:', reason);
+      console.warn('[copilot] IA indisponível; usando fallback local:', reason);
       result = { data: buildLocalCopilotAnswer(question, context), provider: 'local', model: 'local-copilot-v2' };
       await recordAiRun(prisma, userId, 'copilot', result, 'fallback', {
         error: reason,
@@ -80,7 +79,7 @@ export default async function handler(req, res) {
       model: result.model,
       degraded: result.provider === 'local',
       notice: result.provider === 'local'
-        ? 'O Gemini não respondeu nesta tentativa. Usei seus dados com regras locais para responder à pergunta.'
+        ? 'A IA não respondeu nesta tentativa. Usei seus dados com regras locais para responder à pergunta.'
         : null,
     });
   } catch (error) {
