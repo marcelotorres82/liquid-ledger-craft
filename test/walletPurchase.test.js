@@ -66,7 +66,14 @@ function createPrismaMock() {
       async create() { throw new Error('não deveria criar receita'); },
     },
     async $transaction(fn) {
-      return fn(client);
+      const before = { despesas: state.despesas.length, importacoes: state.importacoes.length };
+      try {
+        return await fn(client);
+      } catch (error) {
+        state.despesas.length = before.despesas;
+        state.importacoes.length = before.importacoes;
+        throw error;
+      }
     },
   };
   return client;
@@ -83,10 +90,16 @@ function createFetchMock() {
   };
 }
 
-function walletRequest(body, key = SECRET) {
+let ipCounter = 0;
+function nextIp() {
+  ipCounter += 1;
+  return `10.0.${Math.floor(ipCounter / 250)}.${ipCounter % 250}`;
+}
+
+function walletRequest(body, key = SECRET, ip = nextIp()) {
   return {
     method: 'POST',
-    headers: key ? { 'x-wallet-key': key } : {},
+    headers: { 'x-forwarded-for': ip, ...(key ? { 'x-wallet-key': key } : {}) },
     body,
   };
 }
@@ -106,6 +119,11 @@ test('parseWalletAmount aceita número e texto em reais', () => {
   assert.equal(parseWalletAmount('abc'), null);
   assert.equal(parseWalletAmount(0), null);
   assert.equal(parseWalletAmount(-5), null);
+  assert.equal(parseWalletAmount('-R$ 10,00'), null);
+  assert.equal(parseWalletAmount('R$ -10,00'), null);
+  assert.equal(parseWalletAmount('-10'), null);
+  assert.equal(parseWalletAmount(0.001), null);
+  assert.equal(parseWalletAmount('0,001'), null);
 });
 
 test('parseWalletDate usa a data enviada e cai para agora quando inválida', () => {
@@ -113,6 +131,9 @@ test('parseWalletDate usa a data enviada e cai para agora quando inválida', () 
   assert.equal(parseWalletDate('texto solto', NOW), NOW);
   assert.equal(parseWalletDate('', NOW), NOW);
   assert.equal(parseWalletDate('2030-05-01T10:00:00Z', NOW), NOW);
+  assert.equal(parseWalletDate('2027-01-01', NOW).toISOString(), '2027-01-01T15:00:00.000Z');
+  assert.equal(parseWalletDate('2026-02-30', NOW), NOW);
+  assert.equal(parseWalletDate('2026-13-01', NOW), NOW);
 });
 
 test('normalizeWalletPurchase monta despesa do cartão com dia de São Paulo', () => {
@@ -129,6 +150,9 @@ test('normalizeWalletPurchase monta despesa do cartão com dia de São Paulo', (
 
   const custom = normalizeWalletPurchase({ valor: 30, estabelecimento: 'Farmácia', categoria: 'saude' }, { now: NOW });
   assert.equal(custom.transaction.categoryKey, 'saude');
+
+  const incomeCategory = normalizeWalletPurchase({ valor: 30, categoria: 'salario' }, { now: NOW });
+  assert.equal(incomeCategory.transaction.categoryKey, 'cartao_credito');
 
   const unknownCategory = normalizeWalletPurchase({ valor: 30, categoria: 'qualquer' }, { now: NOW });
   assert.equal(unknownCategory.transaction.categoryKey, 'cartao_credito');
@@ -167,7 +191,7 @@ test('aceita a chave no cabeçalho Authorization: Bearer', async () => {
   const { fetchImpl } = createFetchMock();
   const res = createResponse();
   await handleWalletRequest(
-    { method: 'POST', headers: { authorization: `Bearer ${SECRET}` }, body: PURCHASE },
+    { method: 'POST', headers: { authorization: `Bearer ${SECRET}`, 'x-forwarded-for': nextIp() }, body: PURCHASE },
     res,
     { prismaClient: prisma, env: BASE_ENV, fetchImpl, now: NOW }
   );
@@ -196,7 +220,8 @@ test('registra a compra como despesa e avisa no Telegram', async () => {
   assert.equal(despesa.origem, 'apple-wallet');
   assert.equal(despesa.tipo, 'avulsa');
   assert.equal(despesa.dataInicio.toISOString(), '2027-01-01T00:00:00.000Z');
-  assert.equal(prisma.state.importacoes[0].formato, 'apple-wallet');
+  assert.equal(prisma.state.importacoes.length, 2);
+  assert.ok(prisma.state.importacoes.every((row) => row.formato === 'apple-wallet'));
 
   assert.equal(calls.length, 1);
   assert.match(calls[0].url, /\/botbot-token\/sendMessage$/);
@@ -226,6 +251,23 @@ test('não duplica quando o atalho dispara duas vezes', async () => {
   assert.equal(third.body.duplicate, true);
   assert.equal(prisma.state.despesas.length, 1);
   assert.equal(calls.length, 1);
+});
+
+test('disparos quase juntos nas duas pontas da virada da janela contam uma vez só', async () => {
+  const prisma = createPrismaMock();
+  const { fetchImpl } = createFetchMock();
+  const options = { prismaClient: prisma, env: BASE_ENV, fetchImpl };
+  const boundary = Math.ceil(NOW.getTime() / DUPLICATE_WINDOW_MS) * DUPLICATE_WINDOW_MS;
+
+  // O pedido da janela seguinte chega primeiro; o da janela anterior, logo depois.
+  const later = createResponse();
+  await handleWalletRequest(walletRequest(PURCHASE), later, { ...options, now: new Date(boundary + 1_000) });
+  const earlier = createResponse();
+  await handleWalletRequest(walletRequest(PURCHASE), earlier, { ...options, now: new Date(boundary - 1_000) });
+
+  assert.equal(later.statusCode, 201);
+  assert.equal(earlier.body.duplicate, true);
+  assert.equal(prisma.state.despesas.length, 1);
 });
 
 test('compras diferentes ou bem mais tarde entram normalmente', async () => {
@@ -261,6 +303,18 @@ test('valor inválido ou JSON quebrado voltam 400', async () => {
   await handleWalletRequest(walletRequest({ ...PURCHASE, valor: '' }), badValue, { prismaClient: prisma, env: BASE_ENV, now: NOW });
   assert.equal(badValue.statusCode, 400);
 
+  const nullBody = createResponse();
+  await handleWalletRequest(walletRequest('null'), nullBody, { prismaClient: prisma, env: BASE_ENV, now: NOW });
+  assert.equal(nullBody.statusCode, 400);
+
+  const arrayBody = createResponse();
+  await handleWalletRequest(walletRequest('[1,2]'), arrayBody, { prismaClient: prisma, env: BASE_ENV, now: NOW });
+  assert.equal(arrayBody.statusCode, 400);
+
+  const negative = createResponse();
+  await handleWalletRequest(walletRequest({ ...PURCHASE, valor: '-R$ 40,25' }), negative, { prismaClient: prisma, env: BASE_ENV, now: NOW });
+  assert.equal(negative.statusCode, 400);
+
   const badJson = createResponse();
   await handleWalletRequest(walletRequest('{quebrado'), badJson, { prismaClient: prisma, env: BASE_ENV, now: NOW });
   assert.equal(badJson.statusCode, 400);
@@ -288,6 +342,18 @@ test('sem aviso no Telegram quando desligado e falha no aviso não derruba o reg
   });
   assert.equal(failing.statusCode, 201);
   assert.equal(prisma.state.despesas.length, 2);
+});
+
+test('muitas tentativas do mesmo endereço voltam 429', async () => {
+  const prisma = createPrismaMock();
+  const ip = '10.9.9.9';
+  let last;
+  for (let attempt = 0; attempt < 21; attempt += 1) {
+    last = createResponse();
+    await handleWalletRequest(walletRequest(PURCHASE, `chute-${attempt}`, ip), last, { prismaClient: prisma, env: BASE_ENV, now: NOW });
+  }
+  assert.equal(last.statusCode, 429);
+  assert.equal(prisma.state.despesas.length, 0);
 });
 
 test('GET mostra só se está configurado e outros métodos voltam 405', async () => {

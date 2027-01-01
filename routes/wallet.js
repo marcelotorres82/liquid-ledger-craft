@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 
 import { parseAllowedUserIds, parseCurrencyNumber } from '../lib/telegramFinance.js';
 import { FINANCE_CATEGORIES } from '../lib/ai/transactionParser.js';
+import { enforceRateLimit } from '../lib/rateLimit.js';
 import { saveNormalizedTransaction } from '../lib/finance/transactions.js';
 import { CARD_CATEGORY, formatBRL, normalizeKey, zonedParts } from '../lib/finance/planning.js';
 import { resolveFinanceUserId, secretsMatch } from '../api/telegram.js';
@@ -20,6 +21,8 @@ export const WALLET_ORIGIN = 'apple-wallet';
 export const DUPLICATE_WINDOW_MS = 2 * 60 * 1000;
 const DEFAULT_IGNORED_CARDS = 'ticket';
 const TELEGRAM_API_URL = 'https://api.telegram.org';
+const INCOME_ONLY_CATEGORIES = new Set(['salario', 'freelance', 'vendas', 'beneficios', 'outras_receitas']);
+export const WALLET_EXPENSE_CATEGORIES = FINANCE_CATEGORIES.filter((key) => !INCOME_ONLY_CATEGORIES.has(key));
 
 let defaultPrismaPromise;
 function loadDefaultPrisma() {
@@ -40,9 +43,11 @@ function readKey(req) {
 }
 
 function parseBody(body) {
-  if (body && typeof body === 'object' && !Buffer.isBuffer(body)) return body;
-  if (typeof body === 'string' || Buffer.isBuffer(body)) return JSON.parse(body.toString() || '{}');
-  return {};
+  let parsed = body;
+  if (typeof body === 'string' || Buffer.isBuffer(body)) parsed = JSON.parse(body.toString() || '{}');
+  if (parsed == null) return {};
+  if (typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Corpo precisa ser um objeto JSON');
+  return parsed;
 }
 
 function cleanText(value, max = 120) {
@@ -51,17 +56,29 @@ function cleanText(value, max = 120) {
 
 // O Atalhos pode mandar o valor como número (40.25) ou texto ("R$ 40,25").
 export function parseWalletAmount(raw) {
+  let value;
   if (typeof raw === 'number') {
-    return Number.isFinite(raw) && raw > 0 ? Math.round(raw * 100) / 100 : null;
+    value = Number.isFinite(raw) ? Math.round(raw * 100) / 100 : null;
+  } else {
+    const text = String(raw ?? '').trim();
+    // "-R$ 10,00" ou "R$ -10,00": estorno, não é compra.
+    if (/^-|^r\$\s*-/i.test(text)) return null;
+    value = parseCurrencyNumber(text.replace(/[^\d.,]/g, ''));
   }
-  return parseCurrencyNumber(String(raw ?? '').replace(/[^\d.,]/g, ''));
+  return value != null && value > 0 ? value : null;
 }
 
 // Aceita data ISO (recomendado no atalho) ou "AAAA-MM-DD". Sem data válida,
 // usa o momento em que a compra chegou.
 export function parseWalletDate(raw, now = new Date()) {
   const text = cleanText(raw, 40);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return new Date(`${text}T12:00:00-03:00`);
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (dateOnly) {
+    const [, year, month, day] = dateOnly.map(Number);
+    const check = new Date(Date.UTC(year, month - 1, day));
+    const real = check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 && check.getUTCDate() === day;
+    return real ? new Date(`${text}T12:00:00-03:00`) : now;
+  }
   const parsed = text ? new Date(text) : null;
   if (!parsed || Number.isNaN(parsed.getTime())) return now;
   // Datas muito no futuro costumam ser erro de formato: fica com "agora".
@@ -84,7 +101,7 @@ export function isIgnoredCard(card, env = process.env) {
 }
 
 // Chave da compra para evitar lançamento repetido quando o atalho dispara duas
-// vezes: mesmo cartão, estabelecimento e valor dentro de uma janela de 2 min.
+// vezes: mesmo cartão, estabelecimento e valor em janelas de 2 min vizinhas.
 export function walletPurchaseKey({ card, merchant, amount }, bucket) {
   return createHash('sha256')
     .update(`${WALLET_ORIGIN}|${normalizeKey(card)}|${normalizeKey(merchant)}|${amount.toFixed(2)}|${bucket}`)
@@ -98,7 +115,7 @@ export function normalizeWalletPurchase(body, { now = new Date() } = {}) {
   const card = cleanText(body.cartao ?? body.card, 60);
   const date = parseWalletDate(body.data ?? body.date, now);
   const requested = normalizeKey(body.categoria ?? body.category).replace(/\s+/g, '_');
-  const categoryKey = FINANCE_CATEGORIES.includes(requested) ? requested : CARD_CATEGORY;
+  const categoryKey = WALLET_EXPENSE_CATEGORIES.includes(requested) ? requested : CARD_CATEGORY;
 
   return {
     purchase: { amount, merchant, card, date },
@@ -123,30 +140,27 @@ function isUniqueViolation(error) {
 async function saveWalletPurchase(prismaClient, userId, normalized, now) {
   const { purchase, transaction } = normalized;
   const bucket = Math.floor(now.getTime() / DUPLICATE_WINDOW_MS);
-  const key = walletPurchaseKey(purchase, bucket);
-  const previousKey = walletPurchaseKey(purchase, bucket - 1);
-
-  const previous = await prismaClient.importacaoFinanceira.findUnique({
-    where: { usuarioId_hash: { usuarioId: userId, hash: previousKey } },
-    select: { id: true },
-  });
-  if (previous) return { duplicate: true };
+  const label = cleanText(`Apple Pay · ${purchase.card || 'cartão'} · ${purchase.merchant}`, 180);
 
   try {
     return await prismaClient.$transaction(async (tx) => {
-      // A linha de importação funciona como trava: o hash é único por usuário,
-      // então um segundo disparo simultâneo falha aqui e nada é duplicado.
-      await tx.importacaoFinanceira.create({
-        data: {
-          usuarioId: userId,
-          nomeArquivo: cleanText(`Apple Pay · ${purchase.card || 'cartão'} · ${purchase.merchant}`, 180),
-          formato: WALLET_ORIGIN,
-          hash: key,
-          totalItens: 1,
-          itensImportados: 1,
-          status: 'completed',
-        },
-      });
+      // Trava sem mudar o schema: o hash de importacoes_financeiras é único por
+      // usuário. Cada compra reserva a janela atual e a seguinte, então dois
+      // disparos da mesma compra em janelas iguais ou vizinhas sempre disputam
+      // o mesmo hash e o segundo falha aqui, mesmo chegando ao mesmo tempo.
+      for (const [offset, itens] of [[0, 1], [1, 0]]) {
+        await tx.importacaoFinanceira.create({
+          data: {
+            usuarioId: userId,
+            nomeArquivo: label,
+            formato: WALLET_ORIGIN,
+            hash: walletPurchaseKey(purchase, bucket + offset),
+            totalItens: itens,
+            itensImportados: itens,
+            status: 'completed',
+          },
+        });
+      }
       const saved = await saveNormalizedTransaction(tx, userId, transaction, WALLET_ORIGIN);
       return { duplicate: false, id: saved.id };
     });
@@ -210,6 +224,8 @@ export async function handleWalletRequest(
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ success: false, message: 'Método não permitido' });
   }
+  // Freia tentativas de adivinhar a chave (contador por instância).
+  if (!enforceRateLimit(req, res, { scope: 'wallet', limit: 20, windowMs: 60_000 })) return;
   if (!env.WALLET_WEBHOOK_SECRET) {
     return res.status(503).json({ success: false, message: 'Integração do Apple Pay não configurada' });
   }

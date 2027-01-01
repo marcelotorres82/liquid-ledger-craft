@@ -94,7 +94,7 @@ Uma automação do app Atalhos com o gatilho **Transação** envia cada compra p
 { "valor": "R$ 40,25", "estabelecimento": "Super Samy", "cartao": "Nubank", "data": "2027-01-01T11:35:00-03:00" }
 ```
 
-A compra vira uma despesa avulsa na categoria Cartão de crédito (ou na `categoria` enviada), com o cartão em `conta` e origem `apple-wallet`. Disparos repetidos da mesma compra em até 2 minutos são ignorados, cartões listados em `WALLET_IGNORED_CARDS` (padrão: `ticket`) não entram, e o bot do Telegram avisa quando a compra é registrada.
+A compra vira uma despesa avulsa na categoria Cartão de crédito (ou na `categoria` enviada), com o cartão em `conta` e origem `apple-wallet`. Disparos repetidos da mesma compra em até 2 a 4 minutos são ignorados (uma segunda compra idêntica no mesmo cartão, lugar e valor nesse intervalo também seria tratada como repetida), cartões listados em `WALLET_IGNORED_CARDS` (padrão: `ticket`) não entram, e o bot do Telegram avisa quando a compra é registrada.
 
 ## 🏗️ Arquitetura
 
