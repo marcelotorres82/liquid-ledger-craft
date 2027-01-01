@@ -84,6 +84,17 @@ Faça um backup antes de qualquer alteração de schema em produção. O build d
 | `GET /api/export` | Exportar JSON, CSV ou ICS |
 | `POST /api/research` | Pesquisa externa opcional |
 | `GET /api/ai-status` | Estado seguro dos provedores e execuções recentes, sem expor chaves |
+| `POST /api/wallet` | Recebe compras do Apple Pay enviadas pelo atalho do iPhone (chave em `x-wallet-key`) |
+
+### Compras do Apple Pay (atalho do iPhone)
+
+Uma automação do app Atalhos com o gatilho **Transação** envia cada compra por aproximação para `POST /api/wallet` com o cabeçalho `x-wallet-key: <WALLET_WEBHOOK_SECRET>` e o corpo:
+
+```json
+{ "valor": "R$ 40,25", "estabelecimento": "Super Samy", "cartao": "Nubank", "data": "2027-01-01T11:35:00-03:00" }
+```
+
+A compra vira uma despesa avulsa na categoria Cartão de crédito (ou na `categoria` enviada), com o cartão em `conta` e origem `apple-wallet`. Disparos repetidos da mesma compra em até 2 a 4 minutos são ignorados (uma segunda compra idêntica no mesmo cartão, lugar e valor nesse intervalo também seria tratada como repetida), cartões listados em `WALLET_IGNORED_CARDS` (padrão: `ticket`) não entram, e o bot do Telegram avisa quando a compra é registrada.
 
 ## 🏗️ Arquitetura
 

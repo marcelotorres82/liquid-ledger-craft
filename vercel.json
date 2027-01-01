@@ -22,6 +22,10 @@
       "destination": "/api/ai?route=smart-entry"
     },
     {
+      "source": "/api/wallet",
+      "destination": "/api/ai?route=wallet"
+    },
+    {
       "source": "/api/auth/google",
       "destination": "/api/auth?action=google"
     },
